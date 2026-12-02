@@ -75,6 +75,9 @@ table.pt th{background:var(--code);color:var(--mut);font-weight:600;position:sti
 .hsub{color:var(--mut);font-size:12px;margin:8px 0 4px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 .toast.on{opacity:1}
+.imgw{display:inline-flex;flex-direction:column;align-items:flex-start;gap:8px}
+.imgbtn{padding:3px 10px!important;font-size:12px}
+.pimg{max-width:min(100%,480px);max-height:360px;border:1px solid var(--bd);border-radius:8px;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/16px 16px}
 .nul{color:var(--mut);font-style:italic}
 .empty{padding:40px;text-align:center;color:var(--mut)}
 </style>
@@ -162,7 +165,39 @@ function hl(v){
     (m,s,col,bl)=>s?(col?`<span class="k">${s}</span>${col}`:`<span class="s">${s}</span>`):bl?`<span class="b">${m}</span>`:`<span class="n">${m}</span>`);
 }
 const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
-const prim=v=>v===null?'<span class="nul">null</span>':typeof v==='string'?esc(v):`<span class="n">${esc(v)}</span>`;
+const MAGIC=[['iVBOR','png'],['/9j/','jpeg'],['R0lGOD','gif'],['UklGR','webp'],['Qk','bmp'],['PHN2Zy','svg+xml'],['PD94bW','svg+xml'],['AAABAA','x-icon']];
+const imgs=[];
+function imgInfo(s){
+  if(s.length<64)return null;
+  let mime,src=s;
+  const m=/^data:image\/([\w.+-]+);base64,/i.exec(s);
+  if(m)mime=m[1].toLowerCase();
+  else{
+    const mg=MAGIC.find(([p])=>s.startsWith(p));
+    if(!mg||!/^[A-Za-z0-9+/=\s]+$/.test(s.slice(0,300))||s.length<200)return null;
+    mime=mg[1];src=`data:image/${mime};base64,${s}`;
+  }
+  const kb=Math.round((s.length-(m?m[0].length:0))*3/4/1024*10)/10;
+  return{src,label:`${mime.replace('svg+xml','svg')} · ${kb} KB`};
+}
+const prim=v=>{
+  if(v===null)return '<span class="nul">null</span>';
+  if(typeof v==='string'){
+    const im=imgInfo(v);
+    if(im)return `<span class="imgw"><button class="btn imgbtn" data-img="${imgs.push(im.src)-1}">🖼 Mostra immagine (${im.label})</button></span>`;
+    return esc(v);
+  }
+  return `<span class="n">${esc(v)}</span>`;
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.imgbtn');if(!b)return;
+  e.stopPropagation();
+  const w=b.parentNode,open=w.querySelector('img');
+  if(open){open.remove();b.textContent=b.textContent.replace('Nascondi','Mostra');return}
+  const img=new Image();img.src=imgs[b.dataset.img];img.className='pimg';img.alt='anteprima';
+  img.onerror=()=>{img.replaceWith($('span','nul',' (immagine non valida)'))};
+  w.append(img);b.textContent=b.textContent.replace('Mostra','Nascondi');
+});
 const label=k=>String(k).replace(/_/g,' ');
 
 function preview(v,depth=0){

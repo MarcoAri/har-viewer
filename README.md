@@ -9,6 +9,7 @@ Pagina HTML **solo client-side** per esplorare un file `.har`: si trascina il fi
 - **Esplosione**: cliccando su un gruppo si espandono le istanze, escludendo le ripetute (stessa response); le duplicate sono accorpate con contatore `×N` e orari.
 - **Dettaglio**: cliccando su un'istanza si vede la response in modalità **Preview** (compatta, tabelle per le liste, sezioni comprimibili) o **Raw** (JSON formattato con syntax highlight).
 - **Request header**: in ogni istanza, sezione "Request header" chiusa di default, espandibile, in vista **Preview** o **Raw**. I parametri custom (es. `id_responsabile`, `id_venditore`) sono evidenziati; il token è mostrato abbozzato (`eyJ0eXAi…xxxxxx`). Un clic su parametro o token ne copia il valore completo negli appunti.
+- **Immagini base64**: i campi della response che contengono un'immagine (data URI o base64 puro: png, jpeg, gif, webp, bmp, svg, ico) sono rilevati automaticamente; in Preview compare un pulsante "Mostra immagine" con tipo e dimensione, che apre/chiude l'anteprima su richiesta.
 - I campi JSON serializzati come stringa (es. `result`) vengono decodificati automaticamente.
 - UI responsive con tema chiaro/scuro automatico.
 
