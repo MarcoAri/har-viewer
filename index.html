@@ -61,6 +61,20 @@ pre{margin:0;padding:12px;background:var(--code);border-radius:8px;overflow:auto
 table.pt{border-collapse:collapse;width:100%;font-size:12.5px}
 table.pt th,table.pt td{border:1px solid var(--bd);padding:4px 8px;text-align:left;vertical-align:top}
 table.pt th{background:var(--code);color:var(--mut);font-weight:600;position:sticky;top:0}
+.hdrs{margin:0 0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+.hdrs>summary{cursor:pointer;padding:7px 12px;color:var(--acc);font-weight:500}
+.hdrs>div{padding:0 12px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border-radius:99px;border:1px solid var(--acc);background:var(--accbg);color:var(--fg);font:12px ui-monospace,Consolas,monospace;cursor:pointer}
+.chip b{color:var(--acc);font-weight:600}
+.chip:hover{background:var(--acc);color:#fff}.chip:hover b{color:#fff}
+.chip.tok{border-color:var(--num);background:transparent}.chip.tok b{color:var(--num)}
+.chip.tok:hover{background:var(--num);color:#fff}
+.hl{cursor:pointer;background:var(--accbg);border-radius:4px;padding:0 3px}
+.hl:hover{outline:1px solid var(--acc)}
+.hsub{color:var(--mut);font-size:12px;margin:8px 0 4px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1}
 .nul{color:var(--mut);font-style:italic}
 .empty{padding:40px;text-align:center;color:var(--mut)}
 </style>
@@ -90,6 +104,7 @@ table.pt th{background:var(--code);color:var(--mut);font-weight:600;position:sti
 <div id="root" hidden></div>
 </main>
 
+<div class="toast" id="toast"></div>
 <script type="text/js-worker" id="worker">
 const post=(p,m)=>postMessage({type:'progress',p,m});
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,key)=>(o[key]=x[key],o),{}):x);
@@ -125,7 +140,7 @@ onmessage=async ev=>{
       if(!g)groups.set(key,g={name,method:req.method,url:url.split('?')[0],map:new Map(),total:0});
       g.total++;
       let c=g.map.get(h);
-      if(!c){g.map.set(h,c={i,t:e.startedDateTime,ms:Math.round(e.time||0),status:res.status,url,size:content.size,isJson,body,reqBody:(req.postData||{}).text||null,count:0,times:[]})}
+      if(!c){g.map.set(h,c={i,t:e.startedDateTime,ms:Math.round(e.time||0),status:res.status,url,size:content.size,isJson,body,reqBody:(req.postData||{}).text||null,headers:(req.headers||[]).filter(x=>x.name[0]!==':').map(x=>({name:x.name,value:x.value})),count:0,times:[]})}
       c.count++;c.times.push(e.startedDateTime);
     });
     const data=[...groups.values()].map(g=>({name:g.name,method:g.method,url:g.url,total:g.total,calls:[...g.map.values()]}))
@@ -185,6 +200,63 @@ function preview(v,depth=0){
   return box;
 }
 
+// --- request header ---
+const STD=new Set(['accept','accept-encoding','accept-language','cache-control','connection','host','origin','pragma','referer','user-agent','content-type','content-length','cookie','dnt','priority','upgrade-insecure-requests','te','authorization','x-requested-with','if-none-match','if-modified-since','range'].map(s=>s));
+const isTok=n=>/^(token|authorization)$/i.test(n);
+const isCustom=n=>!isTok(n)&&!STD.has(n.toLowerCase())&&!/^sec-/i.test(n);
+const maskTok=v=>v.length>20?`${v.slice(0,8)}…${v.slice(-6)}`:'••••••';
+
+function toast(m){const t=el('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1200)}
+function copy(text,what){
+  const ok=()=>toast(`${what} copiato`);
+  const fb=()=>{const a=document.createElement('textarea');a.value=text;document.body.append(a);a.select();try{document.execCommand('copy');ok()}catch{toast('Copia non riuscita')}a.remove()};
+  navigator.clipboard?navigator.clipboard.writeText(text).then(ok,fb):fb();
+}
+const copyable=(tag,cls,html,text,what,title)=>{const e=$(tag,cls,html);e.title=title||'Clic per copiare';e.onclick=ev=>{ev.stopPropagation();copy(text,what)};return e};
+
+function headersSection(hs){
+  const d=$('details','hdrs');d.append($('summary',null,`Request header <span class="badge">${hs.length}</span>`));
+  const body=$('div');d.append(body);
+  d.ontoggle=()=>{if(!d.open||body.dataset.done)return;body.dataset.done=1;
+    const tabs=$('div','tabs'),bp=$('button','on','Preview'),br=$('button',null,'Raw');tabs.append(bp,br);
+    tabs.style.margin='10px 0';
+    const view=$('div');
+    const special=hs.filter(h=>isTok(h.name)||isCustom(h.name));
+    const others=hs.filter(h=>!special.includes(h));
+    const prev=()=>{
+      const w=$('div');
+      if(special.length){
+        w.append($('div','hsub','Parametri custom e token · clic per copiare il valore'));
+        const chips=$('div','chips');
+        special.forEach(h=>{const t=isTok(h.name);
+          chips.append(copyable('span','chip'+(t?' tok':''),`<b>${esc(h.name)}</b>${esc(t?maskTok(h.value):h.value)}`,h.value,h.name,t?'Copia token':'Copia '+h.name));});
+        w.append(chips);
+      }
+      if(others.length){
+        w.append($('div','hsub','Altri header'));
+        const box=$('div','pv');others.forEach(h=>{const r=$('div','row');r.append($('b',null,esc(h.name)),$('span',null,esc(h.value)));box.append(r)});w.append(box);
+      }
+      return w;
+    };
+    const raw=()=>{
+      const p=$('pre');
+      hs.forEach(h=>{
+        const line=$('span',null,'');
+        line.append($('span','k',esc(h.name)),document.createTextNode(': '));
+        if(isTok(h.name))line.append(copyable('span','hl s',esc(maskTok(h.value)),h.value,'Token','Clic per copiare il token'));
+        else if(isCustom(h.name))line.append(copyable('span','hl s',esc(h.value),h.value,h.name));
+        else line.append($('span','s',esc(h.value)));
+        p.append(line,document.createTextNode('\n'));
+      });
+      return p;
+    };
+    const show=m=>{bp.classList.toggle('on',m==='p');br.classList.toggle('on',m==='r');view.replaceChildren(m==='p'?prev():raw())};
+    bp.onclick=e=>{e.stopPropagation();show('p')};br.onclick=e=>{e.stopPropagation();show('r')};
+    body.append(tabs,view);show('p');
+  };
+  return d;
+}
+
 function buildInstance(c,idx){
   const inst=$('div','inst');
   const sc=c.status>=400?'err':'ok';
@@ -207,6 +279,7 @@ function fill(b,c){
   b.append($('div','meta',esc(c.url)));
   if(c.reqBody)b.append($('div','meta','Request body: '+esc(c.reqBody)));
   if(c.count>1)b.append($('div','meta','Occorrenze: '+c.times.map(fmtT).join(' · ')));
+  if(c.headers&&c.headers.length)b.append(headersSection(c.headers));
   const tabs=$('div','tabs'),bp=$('button','on','Preview'),br=$('button',null,'Raw');
   tabs.append(bp,br);
   const view=$('div');
