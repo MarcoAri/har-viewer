@@ -40,5 +40,6 @@ Configurazione una tantum:
 | File | Descrizione |
 |------|-------------|
 | `index.html` | Applicazione completa (HTML/CSS/JS, worker inline) |
+| `favicon.svg` | Icona mostrata come favicon nel browser |
 | `.github/workflows/pages.yml` | Deploy automatico su GitHub Pages |
 | `.gitignore` | Esclude i file `.har` |
