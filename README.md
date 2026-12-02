@@ -8,6 +8,7 @@ Pagina HTML **solo client-side** per esplorare un file `.har`: si trascina il fi
 - **Raggruppamento**: le chiamate sono raggruppate per metodo e nome (ultimo segmento dell'URL, es. `GetSfide`), con numero di chiamate totali e di risposte distinte. Le `OPTIONS` sono nascoste di default. Filtro di ricerca per nome/URL.
 - **Esplosione**: cliccando su un gruppo si espandono le istanze, escludendo le ripetute (stessa response); le duplicate sono accorpate con contatore `×N` e orari.
 - **Dettaglio**: cliccando su un'istanza si vede la response in modalità **Preview** (compatta, tabelle per le liste, sezioni comprimibili) o **Raw** (JSON formattato con syntax highlight).
+- **Request header**: in ogni istanza, sezione "Request header" chiusa di default, espandibile, in vista **Preview** o **Raw**. I parametri custom (es. `id_responsabile`, `id_venditore`) sono evidenziati; il token è mostrato abbozzato (`eyJ0eXAi…xxxxxx`). Un clic su parametro o token ne copia il valore completo negli appunti.
 - I campi JSON serializzati come stringa (es. `result`) vengono decodificati automaticamente.
 - UI responsive con tema chiaro/scuro automatico.
 
