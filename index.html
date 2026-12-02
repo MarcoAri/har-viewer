@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HAR Viewer</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#6b7385;--bd:#e3e6ec;--acc:#3b6df0;--accbg:#eaf0ff;--ok:#1a9d5b;--err:#d63c3c;--code:#f1f3f7;--key:#9c3fb8;--str:#1a7f4b;--num:#c2570c;--bool:#2b6fd6}
+@media(prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1a1f2b;--fg:#e6e9f0;--mut:#8f97aa;--bd:#2a3142;--acc:#6c93ff;--accbg:#232c47;--code:#141823;--key:#d59cf0;--str:#7fd6a2;--num:#f0a367;--bool:#7fb0ff}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+input[type=search]{flex:1;min-width:200px;padding:8px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}
+label.t{color:var(--mut);display:flex;gap:6px;align-items:center;cursor:pointer}
+button.btn{border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:7px 14px;border-radius:8px;cursor:pointer}
+button.btn:hover{background:var(--accbg)}
+button.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:1100px;margin:20px auto;padding:0 16px}
+#drop{max-width:640px;margin:12vh auto 0;padding:56px 24px;text-align:center;border:2px dashed var(--bd);border-radius:16px;background:var(--card);transition:.15s}
+#drop.over{border-color:var(--acc);background:var(--accbg)}
+#drop .ico{font-size:44px}
+#drop h2{margin:10px 0 6px}
+#drop p{color:var(--mut);margin:6px 0}
+.bar{height:8px;border-radius:99px;background:var(--code);overflow:hidden;margin:18px auto 0;max-width:360px}
+.bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#msg.err{color:var(--err)}
+.group{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.gh{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;user-select:none}
+.gh:hover{background:var(--accbg)}
+.chev{transition:transform .15s;color:var(--mut)}
+.open>.gh .chev{transform:rotate(90deg)}
+.gname{font-weight:600}
+.url{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--code);color:var(--mut);white-space:nowrap}
+.m{font-weight:700;color:var(--acc)}
+.ok{color:var(--ok)}.err{color:var(--err)}
+.gb{display:none;border-top:1px solid var(--bd)}
+.open>.gb{display:block}
+.inst{border-bottom:1px solid var(--bd)}
+.inst:last-child{border:0}
+.ih{display:flex;gap:10px;align-items:center;padding:9px 16px 9px 36px;cursor:pointer}
+.ih:hover{background:var(--accbg)}
+.inst.sel>.ih{background:var(--accbg)}
+.ib{display:none;padding:12px 16px 16px 36px}
+.inst.sel>.ib{display:block}
+.tabs{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.tabs button{border:0;background:var(--card);color:var(--fg);padding:5px 14px;cursor:pointer}
+.tabs button.on{background:var(--acc);color:#fff}
+pre{margin:0;padding:12px;background:var(--code);border-radius:8px;overflow:auto;max-height:560px;font:12.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.k{color:var(--key)}.s{color:var(--str)}.n{color:var(--num)}.b{color:var(--bool)}
+.meta{color:var(--mut);font-size:12px;margin-bottom:8px;word-break:break-all}
+.pv{border:1px solid var(--bd);border-radius:8px;padding:6px 12px;background:var(--card)}
+.pv .row{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:12px;padding:4px 0;border-bottom:1px dashed var(--bd)}
+.pv .row:last-child{border:0}
+.pv .row>b{color:var(--mut);font-weight:500;word-break:break-word}
+.pv details{margin:2px 0}
+.pv summary{cursor:pointer;color:var(--acc)}
+.pv .nest{margin-left:14px;padding-left:10px;border-left:2px solid var(--bd)}
+table.pt{border-collapse:collapse;width:100%;font-size:12.5px}
+table.pt th,table.pt td{border:1px solid var(--bd);padding:4px 8px;text-align:left;vertical-align:top}
+table.pt th{background:var(--code);color:var(--mut);font-weight:600;position:sticky;top:0}
+.nul{color:var(--mut);font-style:italic}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+<h1>HAR Viewer</h1>
+<span id="tools" hidden style="display:contents">
+<input id="q" type="search" placeholder="Filtra per nome o URL…">
+<label class="t"><input type="checkbox" id="opt"> mostra OPTIONS</label>
+<span class="badge" id="stat"></span>
+<button class="btn" id="again">Carica un altro file</button>
+</span>
+</header>
+
+<main>
+<section id="drop">
+<div class="ico">📂</div>
+<h2>Trascina qui un file .har</h2>
+<p>oppure</p>
+<button class="btn primary" id="pick">Scegli file…</button>
+<input type="file" id="file" accept=".har,.json,application/json" hidden>
+<p>L'elaborazione avviene interamente nel tuo browser: nessun dato viene inviato o salvato.</p>
+<div class="bar" id="barw" hidden><i id="bar"></i></div>
+<p id="msg"></p>
+</section>
+<div id="root" hidden></div>
+</main>
+
+<script type="text/js-worker" id="worker">
+const post=(p,m)=>postMessage({type:'progress',p,m});
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,key)=>(o[key]=x[key],o),{}):x);
+function hash(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)+'-'+s.length}
+function parseBody(text){
+  if(text==null)return[null,false];
+  let o;try{o=JSON.parse(text)}catch{return[text,false]}
+  if(o&&typeof o==='object'&&!Array.isArray(o))for(const k of Object.keys(o)){const v=o[k];
+    if(typeof v==='string'&&(v[0]==='{'||v[0]==='[')){try{o[k]=JSON.parse(v)}catch{}}}
+  return[o,true];
+}
+onmessage=async ev=>{
+  try{
+    post(5,'Lettura del file…');
+    const txt=await ev.data.text();
+    post(30,'Analisi del JSON…');
+    const har=JSON.parse(txt);
+    const entries=har&&har.log&&har.log.entries;
+    if(!Array.isArray(entries))throw new Error('File non valido: log.entries non trovato');
+    const groups=new Map();
+    entries.forEach((e,i)=>{
+      if(i%20===0)post(30+Math.round(65*i/entries.length),`Elaborazione chiamate ${i}/${entries.length}…`);
+      const req=e.request||{},res=e.response||{},url=req.url||'';
+      let name=url;try{const u=new URL(url);name=u.pathname.replace(/\/+$/,'').split('/').pop()||u.host}catch{}
+      const content=res.content||{};
+      const text=content.encoding==='base64'?null:content.text;
+      const[body,isJson]=parseBody(text);
+      const h=hash(canon(body));
+      const key=`${req.method} ${name}`;
+      let g=groups.get(key);
+      if(!g)groups.set(key,g={name,method:req.method,url:url.split('?')[0],map:new Map(),total:0});
+      g.total++;
+      let c=g.map.get(h);
+      if(!c){g.map.set(h,c={i,t:e.startedDateTime,ms:Math.round(e.time||0),status:res.status,url,size:content.size,isJson,body,reqBody:(req.postData||{}).text||null,count:0,times:[]})}
+      c.count++;c.times.push(e.startedDateTime);
+    });
+    const data=[...groups.values()].map(g=>({name:g.name,method:g.method,url:g.url,total:g.total,calls:[...g.map.values()]}))
+      .sort((a,b)=>(a.method==='OPTIONS')-(b.method==='OPTIONS')||a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+    postMessage({type:'done',data});
+  }catch(err){postMessage({type:'error',message:err.message})}
+};
+</script>
+
+<script>
+let DATA=[];
+const $=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const fmtT=t=>t?new Date(t).toLocaleString('it-IT'):'';
+const el=id=>document.getElementById(id);
+
+function hl(v){
+  return esc(JSON.stringify(v,null,2)).replace(/("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
+    (m,s,col,bl)=>s?(col?`<span class="k">${s}</span>${col}`:`<span class="s">${s}</span>`):bl?`<span class="b">${m}</span>`:`<span class="n">${m}</span>`);
+}
+const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const prim=v=>v===null?'<span class="nul">null</span>':typeof v==='string'?esc(v):`<span class="n">${esc(v)}</span>`;
+const label=k=>String(k).replace(/_/g,' ');
+
+function preview(v,depth=0){
+  if(!v||typeof v!=='object')return $('span',null,prim(v));
+  if(Array.isArray(v)){
+    if(!v.length)return $('span','nul','(lista vuota)');
+    if(v.every(x=>isObj(x)&&Object.values(x).every(y=>y===null||typeof y!=='object'))){
+      const cols=[...new Set(v.flatMap(Object.keys))];
+      const t=$('table','pt');
+      t.innerHTML=`<thead><tr>${cols.map(c=>`<th>${esc(label(c))}</th>`).join('')}</tr></thead><tbody>${v.map(r=>`<tr>${cols.map(c=>`<td>${prim(r[c]??null)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+      const w=$('div');w.style.cssText='overflow:auto;max-height:460px';w.append(t);return w;
+    }
+    const w=$('div');
+    v.forEach((x,i)=>{
+      if(x===null||typeof x!=='object'){w.append($('div',null,prim(x)));return}
+      const d=$('details');d.open=depth<1&&v.length<=5;
+      d.append($('summary',null,`#${i+1}`),$('div','nest'));d.lastChild.append(preview(x,depth+1));w.append(d);
+    });
+    return w;
+  }
+  const keys=Object.keys(v);
+  if(!keys.length)return $('span','nul','(oggetto vuoto)');
+  const box=$('div',depth?null:'pv');
+  for(const k of keys){
+    const x=v[k];
+    if(x!==null&&typeof x==='object'){
+      const d=$('details');d.open=depth<1;
+      const n=Array.isArray(x)?`${x.length} elementi`:'';
+      d.append($('summary',null,`${esc(label(k))} <span class="badge">${n||'oggetto'}</span>`),$('div','nest'));
+      d.lastChild.append(preview(x,depth+1));box.append(d);
+    }else{
+      const r=$('div','row');r.append($('b',null,esc(label(k))),$('span',null,prim(x)));box.append(r);
+    }
+  }
+  return box;
+}
+
+function buildInstance(c,idx){
+  const inst=$('div','inst');
+  const sc=c.status>=400?'err':'ok';
+  const h=$('div','ih');
+  h.append($('span','chev','▸'),
+    $('span',null,`#${idx+1} · ${fmtT(c.t)}`),
+    $('span','badge '+sc,`HTTP ${c.status}`),
+    $('span','badge',`${c.ms} ms`),
+    $('span','badge',c.size!=null?`${c.size} B`:''));
+  if(c.count>1)h.append($('span','badge',`×${c.count} identiche`));
+  const b=$('div','ib');
+  h.onclick=()=>{
+    inst.classList.toggle('sel');
+    if(!b.dataset.done){b.dataset.done=1;fill(b,c)}
+  };
+  inst.append(h,b);return inst;
+}
+
+function fill(b,c){
+  b.append($('div','meta',esc(c.url)));
+  if(c.reqBody)b.append($('div','meta','Request body: '+esc(c.reqBody)));
+  if(c.count>1)b.append($('div','meta','Occorrenze: '+c.times.map(fmtT).join(' · ')));
+  const tabs=$('div','tabs'),bp=$('button','on','Preview'),br=$('button',null,'Raw');
+  tabs.append(bp,br);
+  const view=$('div');
+  const raw=()=>c.body==null?$('div','nul','Nessun body'):c.isJson?$('pre',null,hl(c.body)):$('pre',null,esc(c.body));
+  const show=m=>{bp.classList.toggle('on',m==='p');br.classList.toggle('on',m==='r');view.replaceChildren(m==='p'?(c.isJson&&c.body!=null?preview(c.body):raw()):raw())};
+  bp.onclick=e=>{e.stopPropagation();show('p')};br.onclick=e=>{e.stopPropagation();show('r')};
+  b.append(tabs,view);show('p');
+}
+
+function render(){
+  const q=el('q').value.toLowerCase(),opt=el('opt').checked;
+  const root=el('root');root.replaceChildren();
+  let ng=0,nc=0;
+  for(const g of DATA){
+    if(g.method==='OPTIONS'&&!opt)continue;
+    if(q&&!(g.name+' '+g.url).toLowerCase().includes(q))continue;
+    ng++;nc+=g.total;
+    const gr=$('div','group'),h=$('div','gh');
+    h.append($('span','chev','▸'),$('span','m',g.method),$('span','gname',esc(g.name)),$('span','url',esc(g.url)),
+      $('span','badge',`${g.total} chiamate`),$('span','badge',`${g.calls.length} distinte`));
+    const b=$('div','gb');
+    h.onclick=()=>{gr.classList.toggle('open');if(!b.dataset.done){b.dataset.done=1;g.calls.forEach((c,i)=>b.append(buildInstance(c,i)))}};
+    gr.append(h,b);root.append(gr);
+  }
+  if(!ng)root.append($('div','empty','Nessun risultato'));
+  el('stat').textContent=`${ng} raggruppamenti · ${nc} chiamate`;
+}
+
+// --- caricamento file ---
+let worker;
+function showDrop(){el('drop').hidden=false;el('root').hidden=true;el('tools').hidden=true;el('barw').hidden=true;el('msg').textContent='';el('msg').className=''}
+function loadFile(f){
+  if(!f)return;
+  el('msg').className='';el('msg').textContent='';el('barw').hidden=false;el('bar').style.width='0';
+  if(worker)worker.terminate();
+  worker=new Worker(URL.createObjectURL(new Blob([el('worker').textContent],{type:'text/javascript'})));
+  worker.onmessage=ev=>{
+    const m=ev.data;
+    if(m.type==='progress'){el('bar').style.width=m.p+'%';el('msg').textContent=m.m}
+    else if(m.type==='done'){
+      DATA=m.data;worker.terminate();worker=null;
+      el('drop').hidden=true;el('root').hidden=false;el('tools').hidden=false;
+      el('q').value='';el('opt').checked=false;render();
+    }else{
+      el('barw').hidden=true;el('msg').className='err';el('msg').textContent='Errore: '+m.message;worker.terminate();worker=null;
+    }
+  };
+  worker.onerror=e=>{el('barw').hidden=true;el('msg').className='err';el('msg').textContent='Errore: '+e.message};
+  worker.postMessage(f);
+}
+const drop=el('drop');
+['dragenter','dragover'].forEach(t=>addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+el('pick').onclick=()=>el('file').click();
+el('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+el('again').onclick=()=>{DATA=[];showDrop()};
+el('q').oninput=render;
+el('opt').onchange=render;
+</script>
+</body>
+</html>

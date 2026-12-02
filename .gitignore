@@ -1,0 +1,2 @@
+# I file HAR possono contenere token, cookie e dati personali: mai versionarli
+*.har
